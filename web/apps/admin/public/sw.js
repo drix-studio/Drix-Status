@@ -84,6 +84,8 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
+  // The certificate download is served by the HTTPS proxy, never by the app.
+  if (url.pathname === "/drix-ca.crt") return;
   if (url.pathname.startsWith("/assets/")) return event.respondWith(asset(request));
   if (request.mode === "navigate") return event.respondWith(page(event, url.pathname === "/m" || url.pathname.startsWith("/m/")));
 });
