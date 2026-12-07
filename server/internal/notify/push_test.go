@@ -1,6 +1,7 @@
 package notify
 
 import (
+	"encoding/base64"
 	"testing"
 	"time"
 )
@@ -29,7 +30,20 @@ func TestPushPayload(t *testing.T) {
 			t.Fatalf("sample not marked as test: %q", p.Title)
 		}
 	}
-	if pushTopic("monitor-4 down!") != "monitor-4down" || len(pushTopic(string(make([]byte, 0))+"abcdefghijklmnopqrstuvwxyz0123456789")) != 32 {
-		t.Fatal("topic")
+	// Apple rejects topics that aren't valid base64 (BadWebPushTopic):
+	// every tag must give 24 base64url characters that decode.
+	seen := map[string]bool{}
+	for _, tag := range []string{"monitor-1", "monitor-4", "monitor-12", "incident-1", "abcdefghijklmnopqrstuvwxyz0123456789-_!"} {
+		topic := pushTopic(tag)
+		if len(topic) != 24 || seen[topic] {
+			t.Fatalf("topic %q for %q", topic, tag)
+		}
+		if _, err := base64.RawURLEncoding.DecodeString(topic); err != nil {
+			t.Fatalf("topic %q for %q is not base64url: %v", topic, tag, err)
+		}
+		seen[topic] = true
+	}
+	if pushTopic("monitor-4") != pushTopic("monitor-4") || pushTopic("") != "" {
+		t.Fatal("topic must be stable, and empty for no tag")
 	}
 }

@@ -273,17 +273,16 @@ func SendPush(ctx context.Context, keys VAPIDKeys, sub PushSubscription, payload
 	return nil
 }
 
-// pushTopic keeps a topic within the RFC 8030 rules: at most 32
-// characters from the URL-safe base64 alphabet.
+// pushTopic turns a tag (e.g. "monitor-4") into a Topic header, so a newer
+// alert for the same monitor replaces one the device hasn't received yet.
+// RFC 8030 allows at most 32 URL-safe base64 characters, and Apple's push
+// service also rejects a topic that isn't valid base64 ("monitor-4" is 9
+// characters, which no base64 string can be: BadWebPushTopic). A hash of the
+// tag, encoded, is always 24 valid characters.
 func pushTopic(s string) string {
-	var b strings.Builder
-	for _, c := range s {
-		if (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' {
-			b.WriteRune(c)
-		}
-		if b.Len() == 32 {
-			break
-		}
+	if s == "" {
+		return ""
 	}
-	return b.String()
+	sum := sha256.Sum256([]byte("drix-topic:" + s))
+	return base64.RawURLEncoding.EncodeToString(sum[:18])
 }

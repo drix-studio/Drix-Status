@@ -106,13 +106,13 @@ func TestSendPushEndToEnd(t *testing.T) {
 
 	sub := PushSubscription{Endpoint: srv.URL + "/push/abc", P256dh: b64.EncodeToString(uaPriv.PublicKey().Bytes()), Auth: b64.EncodeToString(auth)}
 	p := PushPayload{Title: "API is down", Body: "HTTP 503", URL: "/m/monitors/4", Tag: "monitor-4"}
-	if err := SendPush(context.Background(), keys, sub, p, true, "monitor-4 down!"); err != nil {
+	if err := SendPush(context.Background(), keys, sub, p, true, "monitor-4"); err != nil {
 		t.Fatal(err)
 	}
 	if got != p {
 		t.Fatalf("payload %+v", got)
 	}
-	if hdr.Get("Content-Encoding") != "aes128gcm" || hdr.Get("Urgency") != "high" || hdr.Get("Topic") != "monitor-4down" ||
+	if hdr.Get("Content-Encoding") != "aes128gcm" || hdr.Get("Urgency") != "high" || hdr.Get("Topic") != pushTopic("monitor-4") ||
 		hdr.Get("TTL") == "" || !strings.HasPrefix(hdr.Get("Authorization"), "vapid t=") {
 		t.Fatal(hdr)
 	}
