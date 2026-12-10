@@ -79,6 +79,18 @@ async function page(event, savedFirst) {
   return (await fresh) || (await cache.match("/index.html")) || Response.error();
 }
 
+/** The theme script loaded by index.html: network first, saved copy offline. */
+async function themeScript(request) {
+  const cache = await caches.open(PAGES);
+  try {
+    const res = await fetch(request, { cache: "no-cache" });
+    if (res.ok && res.type === "basic") await cache.put("/theme.js", res.clone());
+    return res;
+  } catch {
+    return (await cache.match("/theme.js")) || Response.error();
+  }
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
@@ -87,6 +99,7 @@ self.addEventListener("fetch", (event) => {
   // The certificate download is served by the HTTPS proxy, never by the app.
   if (url.pathname === "/drix-ca.crt") return;
   if (url.pathname.startsWith("/assets/")) return event.respondWith(asset(request));
+  if (url.pathname === "/theme.js") return event.respondWith(themeScript(request));
   if (request.mode === "navigate") return event.respondWith(page(event, url.pathname === "/m" || url.pathname.startsWith("/m/")));
 });
 

@@ -14,4 +14,5 @@ ARG APP=status
 ENV API_UPSTREAM=server:8080
 COPY --from=build /web/dist/${APP} /usr/share/nginx/html
 COPY deploy/nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY deploy/nginx-security-headers.conf /etc/nginx/snippets/security-headers.conf
 EXPOSE 80
